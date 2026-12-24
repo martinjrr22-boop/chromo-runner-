@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#071022" />
+  <meta name="description" content="Chromo Run — Juego arcade 3D vertical inspirado en Pepsiman con estética retro cyberpunk limpia." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>CHROMO RUN — Fase 1</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23071128'/%3E%3Cpath d='M36 8L14 36h15l-3 20 24-28H35z' fill='%2324e5ff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,700&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app-shell">
+    <main id="game-viewport" aria-label="Chromo Run 3D Game">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Full-screen status feedback layers -->
+      <div id="dash-vignette" class="fx-layer" aria-hidden="true"></div>
+      <div id="invert-vignette" class="fx-layer" aria-hidden="true"></div>
+      <div id="shield-vignette" class="fx-layer" aria-hidden="true"></div>
+      <div id="hit-flash" class="fx-layer" aria-hidden="true"></div>
+
+      <!-- In-Game HUD -->
+      <header id="hud" class="hud hidden" aria-label="Indicadores del juego">
+        <div class="hud-top">
+          <div class="hud-stat-group">
+            <div class="hud-pill timer-pill" id="timer-box">
+              <span class="hud-label">TIEMPO</span>
+              <span class="hud-value mono" id="hud-timer">75.0</span>
+            </div>
+            <div class="hud-pill score-pill">
+              <span class="hud-label">PUNTOS</span>
+              <div class="score-row">
+                <span class="hud-value mono" id="hud-score">000000</span>
+                <span class="mult-badge" id="hud-mult">x1</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <button type="button" id="btn-mute" class="icon-btn" aria-label="Silenciar o activar sonido" title="Sonido (M)">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="icon-sound-on">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="icon-sound-off" class="hidden">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+            <button type="button" id="btn-pause" class="icon-btn" aria-label="Pausar juego" title="Pausa (P / Esc)">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Track Progress & Cans / Shield Bar -->
+        <div class="hud-subrow">
+          <div class="cans-chip" id="cans-box">
+            <span class="can-icon" aria-hidden="true"></span>
+            <div class="cans-meta">
+              <div class="cans-text-row">
+                <span class="hud-label-sm">LATAS</span>
+                <span class="mono cans-count" id="hud-cans">0/100</span>
+              </div>
+              <div class="mini-track">
+                <div class="mini-fill cans-fill" id="hud-cans-bar"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="progress-chip">
+            <div class="progress-text-row">
+              <span class="hud-label-sm">SECTOR 01 — META</span>
+              <span class="mono speed-readout" id="hud-speed">112 KM/H</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="hud-progress-bar"></div>
+              <div class="progress-marker" id="hud-progress-marker"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Status Banners (Inverted / Shield) -->
+        <div class="status-stack">
+          <div id="invert-banner" class="status-banner invert-banner hidden" role="status" aria-live="polite">
+            <div class="banner-row">
+              <span class="banner-icon">⇄</span>
+              <span class="banner-title">¡BOTE EN LA CABEZA! CONTROLES INVERTIDOS</span>
+              <span class="mono banner-timer" id="invert-timer">4.0s</span>
+            </div>
+            <div class="banner-bar"><div class="banner-bar-fill" id="invert-bar"></div></div>
+          </div>
+
+          <div id="shield-banner" class="status-banner shield-banner hidden" role="status" aria-live="polite">
+            <div class="banner-row">
+              <span class="banner-icon">◈</span>
+              <span class="banner-title">ESCUDO DE ENERGÍA ACTIVO</span>
+              <span class="mono banner-timer" id="shield-timer">10.0s</span>
+            </div>
+            <div class="banner-bar"><div class="banner-bar-fill" id="shield-bar"></div></div>
+          </div>
+        </div>
+
+        <!-- Center Dynamic Callouts -->
+        <div id="callout-layer" class="callout-layer" aria-live="polite"></div>
+
+        <!-- Bottom Tactile Controls (Super Dash) -->
+        <div class="hud-bottom">
+          <div class="dash-module">
+            <div class="dash-gauge-wrap">
+              <div class="dash-gauge-header">
+                <span class="hud-label-sm">ENERGÍA DASH</span>
+                <span class="mono dash-pct" id="hud-dash-pct">50%</span>
+              </div>
+              <div class="dash-track">
+                <div class="dash-fill" id="hud-dash-bar"></div>
+                <div class="dash-threshold" title="Mínimo para activar"></div>
+              </div>
+            </div>
+
+            <button type="button" id="btn-super-dash" class="dash-btn" aria-label="Activar Super Dash">
+              <span class="dash-btn-kicker">SHIFT / TAP</span>
+              <span class="dash-btn-label">SUPER DASH</span>
+            </button>
+          </div>
+          <div class="swipe-hint-bar" id="swipe-hint">
+            <span>⇄ CARRILES</span>
+            <span>↑ SALTO x2</span>
+            <span>↓ BARRIDA</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- START SCREEN -->
+      <section id="screen-start" class="overlay-screen" aria-label="Pantalla de inicio">
+        <div class="screen-card start-card">
+          <div class="brand-kicker">NIVEL 01 • AUTOPISTA NEÓN</div>
+          <h1 class="game-title">
+            <span class="title-main">CHROMO</span>
+            <span class="title-sub">RUN</span>
+          </h1>
+          <p class="tagline">Corre a máxima velocidad hacia la Estación Expendedora antes de que el reloj llegue a cero.</p>
+
+          <div class="best-strip" id="start-best-strip">
+            <div class="best-cell">
+              <span class="best-label">MEJOR PUNTAJE</span>
+              <span class="mono best-val" id="start-best-score">000000</span>
+            </div>
+            <div class="best-cell">
+              <span class="best-label">MEJOR TIEMPO</span>
+              <span class="mono best-val" id="start-best-time">--.-s</span>
+            </div>
+          </div>
+
+          <button type="button" id="btn-start" class="primary-cta">
+            <span>INICIAR CARRERA</span>
+            <span class="cta-arrow">▶</span>
+          </button>
+
+          <div class="controls-guide">
+            <div class="guide-item">
+              <kbd>⇄</kbd>
+              <div>
+                <strong>Deslizar / A-D</strong>
+                <span>3 carriles</span>
+              </div>
+            </div>
+            <div class="guide-item">
+              <kbd>↑</kbd>
+              <div>
+                <strong>Arriba / Espacio</strong>
+                <span>Salto y doble salto</span>
+              </div>
+            </div>
+            <div class="guide-item">
+              <kbd>↓</kbd>
+              <div>
+                <strong>Abajo / S</strong>
+                <span>Barrida rápida</span>
+              </div>
+            </div>
+            <div class="guide-item">
+              <kbd>⚡</kbd>
+              <div>
+                <strong>Super Dash / Shift</strong>
+                <span>Rompe muros frágiles</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mechanics-strip">
+            <span>✦ Esquiva al límite = Chispas + Energía</span>
+            <span>✦ 100 Latas = Escudo temporal</span>
+            <span>✦ ¡Cuidado con los botes de basura!</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE SCREEN -->
+      <section id="screen-pause" class="overlay-screen hidden" aria-label="Juego en pausa">
+        <div class="screen-card compact-card">
+          <div class="modal-kicker">CARRERA DETENIDA</div>
+          <h2 class="modal-title">PAUSA</h2>
+          <div class="modal-actions">
+            <button type="button" id="btn-resume" class="primary-cta">CONTINUAR</button>
+            <button type="button" id="btn-pause-restart" class="secondary-cta">REINICIAR NIVEL</button>
+            <button type="button" id="btn-pause-menu" class="ghost-cta">VOLVER AL INICIO</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VICTORY SCREEN -->
+      <section id="screen-victory" class="overlay-screen hidden" aria-label="Victoria">
+        <div class="screen-card result-card victory-card">
+          <div class="modal-kicker victory-kicker">ESTACIÓN EXPENDEDORA ALCANZADA</div>
+          <div class="victory-header">
+            <h2 class="modal-title">¡VICTORIA!</h2>
+            <div class="rank-badge" id="victory-rank">S</div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">PUNTAJE FINAL</span>
+              <span class="mono stat-val highlight" id="vic-score">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">TIEMPO RESTANTE</span>
+              <span class="mono stat-val" id="vic-time">0.0s</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">LATAS RECOLECTADAS</span>
+              <span class="mono stat-val" id="vic-cans">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">CLOSE-CALLS</span>
+              <span class="mono stat-val" id="vic-closecalls">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">MUROS ROTOS</span>
+              <span class="mono stat-val" id="vic-smashes">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">MULT. MÁXIMO</span>
+              <span class="mono stat-val" id="vic-mult">x1</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" id="btn-victory-restart" class="primary-cta">CORRER OTRA VEZ</button>
+            <button type="button" id="btn-victory-menu" class="ghost-cta">MENÚ PRINCIPAL</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER SCREEN -->
+      <section id="screen-gameover" class="overlay-screen hidden" aria-label="Fin del juego">
+        <div class="screen-card result-card gameover-card">
+          <div class="modal-kicker danger-kicker" id="go-reason">IMPACTO DETECTADO</div>
+          <h2 class="modal-title">GAME OVER</h2>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">PUNTAJE</span>
+              <span class="mono stat-val highlight" id="go-score">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">PROGRESO</span>
+              <span class="mono stat-val" id="go-progress">0%</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">LATAS</span>
+              <span class="mono stat-val" id="go-cans">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">CLOSE-CALLS</span>
+              <span class="mono stat-val" id="go-closecalls">0</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" id="btn-gameover-restart" class="primary-cta">REINICIO INSTANTÁNEO</button>
+            <button type="button" id="btn-gameover-menu" class="ghost-cta">MENÚ PRINCIPAL</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
