@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "cohesive-falcon-6tpdm",
+    "production": "cohesive-falcon-6tpdm"
+  }
+}
