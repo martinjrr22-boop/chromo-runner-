@@ -648,6 +648,10 @@ body {
 /* ===========================
    OVERLAY SCREENS
    =========================== */
+button {
+  touch-action: manipulation;
+}
+
 .overlay-screen {
   position: absolute;
   inset: 0;
@@ -655,7 +659,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: calc(14px + var(--safe-top)) 14px calc(14px + var(--safe-bottom));
   background: linear-gradient(180deg, rgba(6, 13, 28, 0.48) 0%, rgba(6, 13, 28, 0.76) 100%);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
@@ -664,14 +671,32 @@ body {
 .screen-card {
   width: 100%;
   max-width: 368px;
+  margin: auto;
   background: var(--surface-strong);
   border: 1px solid rgba(185, 224, 255, 0.22);
   border-radius: 18px;
-  padding: 22px 18px 18px;
+  padding: 20px 16px 16px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+}
+
+@media (max-height: 700px) {
+  .screen-card {
+    padding: 14px 14px 12px;
+    gap: 9px;
+  }
+  .title-main,
+  .title-sub {
+    font-size: 38px;
+  }
+  .primary-cta {
+    height: 46px;
+  }
+  .mechanics-strip {
+    display: none;
+  }
 }
 
 .brand-kicker,

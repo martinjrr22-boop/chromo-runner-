@@ -3,8 +3,12 @@
   "version": "0.1.0",
   "description": "Chromo Run — Fase 1: 3D vertical arcade runner inspired by Pepsiman (PS1) with clean retro/cyberpunk aesthetics, ready for Capacitor Android packaging.",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
-    "dev": "npx --yes serve www -l 8080",
-    "start": "python3 -m http.server 8080 --directory www"
+    "dev": "node server.js",
+    "start": "node server.js"
   }
 }

@@ -18,7 +18,7 @@ export class Controls {
 
   _bindTouch() {
     const onStart = (e) => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button, .overlay-screen')) return;
       const pt = e.touches ? e.touches[0] : e;
       this.touchStartX = pt.clientX;
       this.touchStartY = pt.clientY;
